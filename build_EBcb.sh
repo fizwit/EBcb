@@ -26,8 +26,6 @@ if  [[ ! $BUILD_HOSTS =~ $host  ]]; then
     echo Not an EBcb host. This script must be run from : $BUILD_HOSTS
     exit 1
 fi
-eb_cfg_file=${host}.cfg
-echo Using Config file: $eb_cfg_file
 
 os_version=`grep VERSION_ID /etc/os-release`
 [[ $os_version == *"18.04"* ]] && OS=bionic
@@ -74,7 +72,6 @@ tag=fredhutch/ls2:${OS}-${ARCH}-eb.${EB_VER}${TAG}
 echo Creating Container ${tag} from Dockerfile: $1
 # docker build . --file $1            --tag ${tag}\
 docker build . --file $1 --no-cache --tag ${tag}\
-  --build-arg EB_CFG=${eb_cfg_file} \
   --build-arg EBUSER_UID=${EBUSER_UID} \
   --build-arg EBUSER_GID=${EBUSER_GID} \
   --build-arg LMOD_VER=${LMOD_VER} \

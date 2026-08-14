@@ -90,6 +90,18 @@ RUN  chown -R ${EBUSER_UID}:${EBUSER_GID} ${BUILD_DIR}
 # into the easybuild stage.
 
 
+#-- Install Python from source. Default is /usr/local
+#-- Install tempory EasyBuild in /tmp
+RUN \
+    cd /tmp && \
+    tar -xzf /build/sources/Python-3.11.5.tgz && \
+    cd Python-3.11.5 && \
+    ./configure --enable-optimizations --with-lzma && \
+    make && \
+    make install && \
+    ${EB_PYTHON} -m pip install --upgrade pip && \
+    ${EB_PYTHON} -m pip install wheel rich
+
 #-- Build the /eb volume in a single command -
 #   Install Python, LMOD, EB to Directory /eb
 #   configure EB build target to build software in directory /eb
@@ -101,15 +113,6 @@ RUN \
     chown -R $EBUSER_UID:$EBUSER_GID ${CB_PREFIX} && \
 #-- Install LMod local
     /bin/bash ${BUILD_DIR}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
-#-- Install Python from source. Default is /usr/local
-    cd /tmp && \
-    tar -xzf /build/sources/Python-3.11.5.tgz && \
-    cd Python-3.11.5 && \
-    ./configure --enable-optimizations --with-lzma && \
-    make && \
-    make install && \
-    ${EB_PYTHON} -m pip install --upgrade pip && \
-    ${EB_PYTHON} -m pip install wheel rich && \
 #-- Install EasyBuild from pip
     ${EB_PYTHON} -m pip install --break-system-packages easybuild==${EB_VER} && \
 #-- Install EasyBuild via pip
