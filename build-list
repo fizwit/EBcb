@@ -1,0 +1,4 @@
+eb libaio-0.3.113-GCC-14.2.0.eb --robot
+eb LZO-2.10-GCC-14.2.0.eb --robot
+eb jemalloc-5.3.0-GCC-14.2.0.eb --robot
+eb Judy-1.0.5-GCC-14.2.0.eb --robot

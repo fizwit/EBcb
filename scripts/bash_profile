@@ -7,6 +7,9 @@ source /eb/lmod/lmod/init/profile
 module use /eb/modules/all:/app/modules/all
 
 export PATH=/eb/bin:$PATH
+export LMOD_DISABLE_SAME_NAME_AUTOSWAP=no
+
+alias update_lmod='/app/lmod/lmod/libexec/update_lmod_system_cache_files -d /app/lmod/cache -t /app/lmod/cache/system.txt /app/modules/all'
 
 set -o vi
 . /etc/os-release

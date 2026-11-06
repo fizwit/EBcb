@@ -7,22 +7,19 @@
 # scicomp user owns all the software in /app/software
 #
 # EBcb containers are versioned by the componnet, TOOLCHAIN, EasyBuild version, and LMOD.
-# EBcb containers are prefixed with fredhutch/ls2 (Live Science Software)
 #
 # EBcb needs three mount points, /app,  /build and /sources
 #
-# As of the summer of 2022, SciComp supports 3 hardware types for /app/software
-#
-# silver:/ifs/data/scdata/app/Ubuntu18.04/public  (Intel SilverLake AVX 512)  Gizmo J, K and Rhino00
-# silver:/ifs/data/scdata/app/haswell/public      (Intel Haswell AVX 2)  Volta
-# silver:/ifs/data/scdata/app/epyc/public         (AMD Zen3 )  Ermine
-#
-# /app/sources on silver:/ifs/data/scdata/app/Ubuntu18.04/public is used for ALL source code. There
+# /app/sources on nfs-server:/ifs/data/scdata/app/Ubuntu18.04/public is used for ALL source code. There
 # is no need to duplicate the source directory. In the future is should be split into a seperate volume.
 # On systems that do no have SilverLake class processors, sources are mounted as: /eb/sources
 #
-#  Use a local file system for BUILD_DIR. Historically /app/build was used, but Silver is so slow that it is 
+#  Use a local file system for BUILD_DIR. Historically /app/build was used, but NFS is so slow that it is 
 #  no longer usable for a build location.
+
+set -a
+source .env
+set +a
 
 if [ "$#" -ne 1 ]; then
     echo "Usage: " `basename "$0"` " container_name"
@@ -30,15 +27,11 @@ if [ "$#" -ne 1 ]; then
 fi
 name=$1
 
-build_hosts='quokka sc-build-01 sc-build-02 ermine volta maestro'
 host=`uname -n`
-if  [[ ! $build_hosts =~ $host  ]]; then
+if  [[ ! $BUILD_HOSTS =~ $host  ]]; then
     echo Not an EBcb host. Run from one of these: $build_hosts
     exit 1
 fi
-
-export EBUSER_UID=6514  # scicomp
-export EBUSER_GID=6514  # g_scicomp
 
 export BUILD_DIR=/loc/eb_build
 if [ -d "/eb/sources" ]; then
@@ -51,8 +44,9 @@ else
 fi
 echo SOURCES $SOURCE_DIR 
 
-prefix="fredhutch/ls2"
-list=`docker images | grep ls2 | sort | awk '{print $2}'`
+# set REPO_NAME in .env to your Docker Repo Name 
+images_cmd='docker image ls -a --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.CreatedSince}}\t{{.Size}}"'
+list=`eval $images_cmd | grep ls2 | sort | awk '{print $2}'`
 
 n=1
 for image in $list; do
@@ -72,7 +66,7 @@ else
 fi
 
 set -- $list
-containerName=${prefix}:${!number}
+containerName=${REPO_NAME}:${!number}
 echo Starting: ${containerName}  as $name
 
 docker run $gpu  --rm -ti --name $name --hostname $name \

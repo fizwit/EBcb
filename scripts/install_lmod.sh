@@ -43,7 +43,7 @@ echo "== Building Lmod version ${LMOD_VER}..."
 cd Lmod-${LMOD_VER}
 ./configure --prefix=${CB_PREFIX}\
  --with-lmodConfigDir=${CB_PREFIX}/lmod/etc\
- --with-siteName="hutch"\
+ --with-siteName="Hutch"\
  --with-colorize=yes\
  --with-tcl=no \
  --with-disableNameAutoSwap=yes\
@@ -57,8 +57,9 @@ make install
 
 # configure local SitePackage.lua  ${BUILD_DIR}
 echo Is BUILD_DIR set? ${BUILD_DIR}
-cp /build/scripts/SitePackage.lua ${CB_PREFIX}/lmod/${LMOD_VER}/libexec/SitePackage.lua
-cp /build/scripts/lmod_config.lua ${CB_PREFIX}/lmod/etc
+cp ${BUILD_DIR}/scripts/SitePackage.lua ${CB_PREFIX}/lmod/${LMOD_VER}/libexec/SitePackage.lua
+cp ${BUILD_DIR}/scripts/lmod_config.lua ${CB_PREFIX}/lmod/etc
+chmod 644  ${CB_PREFIX}/lmod/etc/lmod_config.lua
 
 # Clean up
 rm -r ${CB_PREFIX}/lmod/Lmod-${LMOD_VER}

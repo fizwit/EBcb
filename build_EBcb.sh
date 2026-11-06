@@ -3,13 +3,9 @@
 # build the EasyBuild container
 # usage: build_ebcb.sh [Dockerfile] 
 
-# Set these environment variables to control how the container is built. 
-#  BUILD_HOSTS - list of machines with Docker installed that can be used as build hosts
-#  EBUSER_UID and EBUSER_GID to the UID:GID of your local repository owner
-#  LMOD_VER
-#  EB_VER=${EB_VER} \
-#
-# Local customization of these variables is done with scripts/set_env.sh 
+set -a 
+source .env
+set +a
 
 if [[ $# -eq 0 ]]; then
     echo "Dockerfile name required as argument"

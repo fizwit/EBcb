@@ -1,0 +1,5 @@
+# LMOD cache update script
+# LMOD default timeout is 24 hours
+# Install to /etc/cron.d
+
+12 * * * * scicomp /app/lmod/lmod/libexec/update_lmod_system_cache_files -d /app/lmod/cache -t /app/lmod/cache/system.txt /app/modules/all
