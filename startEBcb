@@ -6,7 +6,8 @@
 # Build EasyBuild easyconfig in a container.  EBcb containers are run by the user scicomp. 
 # scicomp user owns all the software in /app/software
 #
-# EBcb containers are versioned by the componnet, TOOLCHAIN, EasyBuild version, and LMOD.
+# EBcb containers are versioned by Docker Hub repository name, OS-ARch-EasyBuild version.
+#   Example Container Name: `institution/repo:noble-zen4-eb.5.4.2`
 #
 # EBcb needs three mount points, /app,  /build and /sources
 #
