@@ -44,6 +44,10 @@ fi
 grep -q EPYC /proc/cpuinfo
 [[ $? == 0 ]] && ARCH=zen4
 
+# Create custom LMOD Lua modules footer file.
+# EasyBuild will add this to the bottom of every LMOD file
+# via config.cfg -> /eb
+./scripts/host_config.sh > ./scripts/modules_footer
 
 eb_vars='EBUSER_UID
 EBUSER_GID

@@ -95,16 +95,18 @@ RUN  chown -R ${EBUSER_UID}:${EBUSER_GID} ${BUILD_DIR}
 #   EasyBuild is used to build toolchain in /eb directory
 #   save original EasyBuild.lua so it can be re-configured to build target /app
 RUN \
-    mkdir -p ${CB_PREFIX}/build ${CB_PREFIX}/modules ${CB_PREFIX}/easybuild.d && \
-    cp ${BUILD_DIR}/scripts/config.cfg ${CB_PREFIX}/easybuild.d/config.cfg && \
+    mkdir -p ${CB_PREFIX}/scripts ${CB_PREFIX}/modules ${CB_PREFIX}/easybuild.d && \
+    cp ${BUILD_DIR}/scripts/* ${CB_PREFIX}/scripts && \
+    cp ${CB_PREFIX}/scripts/config.cfg ${CB_PREFIX}/easybuild.d/config.cfg && \
+    ${CB_PREFIX}/scripts/host_config.sh > ${CB_PREFIX}/easybuild.d/modules_footer && \
     chown -R $EBUSER_UID:$EBUSER_GID ${CB_PREFIX} && \
 #-- Install LMod local
-    /bin/bash ${BUILD_DIR}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
+    /usr/bin/bash ${CB_PREFIX}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
 #-- Install EasyBuild from pip
     python3 -m pip install --break-system-packages easybuild==${EB_VER} && \
 #-- Install EasyBuild via pip
     chown -R ${EBUSER_UID}:${EBUSER_GID} ${CB_PREFIX} && \
-    su -c "/bin/bash  ${BUILD_DIR}/scripts/install_eb-24.04.sh $EB_VER $PYVER_SHORT" ${EBUSER}
+    su -c "/bin/bash  ${CB_PREFIX}/scripts/install_eb-24.04.sh $EB_VER $PYVER_SHORT" ${EBUSER}
 
 ### Finished with build container
 ### ============================================
@@ -125,12 +127,10 @@ ENV EBGROUP=eb_group
 ARG LMOD_VER
 ENV LMOD_VER=${LMOD_VER}
 ARG CB_PREFIX=/eb
-ARG BUILD_DIR=/eb/build
 
 WORKDIR /
 COPY --from=build /eb /eb
 COPY --from=build /usr/local /usr/local
-ADD scripts  ${BUILD_DIR}/scripts
 
 RUN mkdir -p /etc/OpenCL/vendors && \
     chmod 777 ${CB_PREFIX}
@@ -140,9 +140,9 @@ RUN chmod 644 /etc/OpenCL/vendors/nvidia.icd
 # Create eb_user account and /app directories
 RUN groupadd -g ${EBUSER_GID} ${EBGROUP} && \
     useradd -u ${EBUSER_UID} -g ${EBGROUP} -ms /bin/bash ${EBUSER} && \
-    cp ${BUILD_DIR}/scripts/bash_profile /home/${EBUSER}/.bash_profile && \
+    cp ${CB_PREFIX}/scripts/bash_profile /home/${EBUSER}/.bash_profile && \
     chmod u+x /home/${EBUSER}/.bash_profile && \ 
-    chown -R ${EBUSER_UID}:${EBUSER_GID} /home/${EBUSER} ${BUILD_DIR} && \
+    chown -R ${EBUSER_UID}:${EBUSER_GID} /home/${EBUSER} && \
     echo "source ~/.bash_profile" >> /home/${EBUSER}/.bashrc && \
     mkdir /app && chown -R ${EBUSER}:${EBGROUP} /app && \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
@@ -159,12 +159,11 @@ RUN echo "LANG=${LANG}" > /etc/default/locale && \
 #  linux-generic install fails!
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y \
     ca-certificates bzip2 unzip xz-utils \
-    libibverbs-dev libxml2 libnspr4-dev \
-    make \
+    libibverbs-dev libc6-dev libxml2 libnspr4-dev \
     libc6 libffi8 \
     bzip2 liblz4-1 zlib1g liblzma5 \
-    autopoint bc \
-    curl wget git file cpio vim \
+    make autopoint bc csh \
+    curl wget git cpio vim file \
     sudo \
     ssl-cert \
     libssl-dev \
@@ -179,6 +178,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y \
     lua-term \
     lsb-release \
     groff-base \
+    python3 \
 #-- setup sudo for eb_user
     && echo "${EBUSER} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
 #-- Update CA

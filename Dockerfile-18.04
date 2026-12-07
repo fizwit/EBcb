@@ -73,13 +73,14 @@ RUN \
     lua-posix \
     lua-json \
     lua-term \
-    groff groff-base  manpages manpages-dev && \
+    groff groff-base  manpages manpages-dev
+
 # Fix issues with lua5.3 5.3.3-1 on Ubuntu 18.04
+RUN \
     ln -s /usr/bin/lua5.3 /usr/bin/lua && \
     ln -s /usr/bin/luac5.3 /usr/bin/luac && \
     cd /usr/lib/x86_64-linux-gnu/lua/5.3 && \
     ln -s ../../liblua5.3-posix.so.1.0.0 posix.so
-
 
 # copy helper scripts for building lmod, easybuild and
 # setup the environment for the the EBUSER_
@@ -102,11 +103,13 @@ RUN  chown -R ${EBUSER_UID}:${EBUSER_GID} ${BUILD_DIR}
 #   EasyBuild is used to build toolchain in /eb directory
 #   save original EasyBuild.lua so it can be re-configured to build target /app
 RUN \
-    mkdir -p ${CB_PREFIX}/build ${CB_PREFIX}/modules ${CB_PREFIX}/easybuild.d && \
-    cp ${BUILD_DIR}/scripts/config.cfg ${CB_PREFIX}/easybuild.d/config.cfg && \
+    mkdir -p ${CB_PREFIX}/scripts ${CB_PREFIX}/modules ${CB_PREFIX}/easybuild.d && \
+    cp ${BUILD_DIR}/scripts/* ${CB_PREFIX}/scripts && \
+    cp ${CB_PREFIX}/scripts/config.cfg ${CB_PREFIX}/easybuild.d/config.cfg && \
+    ${CB_PREFIX}/scripts/host_config.sh > ${CB_PREFIX}/easybuild.d/modules_footer && \
     chown -R $EBUSER_UID:$EBUSER_GID ${CB_PREFIX} && \
 #-- Install LMod local
-    /bin/bash ${BUILD_DIR}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
+    /usr/bin/bash ${CB_PREFIX}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
 #-- Install Python from source. Default is /usr/local
     cd /tmp && \
     tar -xzf /build/sources/Python-3.11.5.tgz && \
@@ -120,7 +123,7 @@ RUN \
     ${EB_PYTHON} -m pip install --break-system-packages easybuild==${EB_VER} && \
 #-- Install EasyBuild via pip
     chown -R ${EBUSER_UID}:${EBUSER_GID} ${CB_PREFIX} && \
-    su -c "/bin/bash  ${BUILD_DIR}/scripts/install_eb-24.04.sh $EB_VER $PYVER_SHORT" ${EBUSER}
+    su -c "/bin/bash  ${CB_PREFIX}/scripts/install_eb-24.04.sh $EB_VER $PYVER_SHORT" ${EBUSER}
 
 ### Finished with build container
 ### ============================================
@@ -147,7 +150,6 @@ ENV EB_PYTHON=/usr/local/bin/python3
 WORKDIR /
 COPY --from=build /eb /eb
 COPY --from=build /usr/local /usr/local
-ADD scripts  ${BUILD_DIR}/scripts
 
 RUN mkdir -p /etc/OpenCL/vendors && \
     chmod 777 ${CB_PREFIX}
@@ -157,9 +159,9 @@ RUN chmod 644 /etc/OpenCL/vendors/nvidia.icd
 # Create eb_user account and /app directories
 RUN groupadd -g ${EBUSER_GID} ${EBGROUP} && \
     useradd -u ${EBUSER_UID} -g ${EBGROUP} -ms /bin/bash ${EBUSER} && \
-    cp ${BUILD_DIR}/scripts/bash_profile /home/${EBUSER}/.bash_profile && \
+    cp ${CB_PREFIX}/scripts/bash_profile /home/${EBUSER}/.bash_profile && \
     chmod u+x /home/${EBUSER}/.bash_profile && \ 
-    chown -R ${EBUSER_UID}:${EBUSER_GID} /home/${EBUSER} ${BUILD_DIR} && \
+    chown -R ${EBUSER_UID}:${EBUSER_GID} /home/${EBUSER} && \
     echo "source ~/.bash_profile" >> /home/${EBUSER}/.bashrc && \
     mkdir /app && chown -R ${EBUSER}:${EBGROUP} /app && \
     ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
@@ -175,12 +177,12 @@ RUN echo "LANG=${LANG}" > /etc/default/locale && \
 # bc is required by LMOD
 RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y \
     ca-certificates bzip2 unzip xz-utils \
-    libibverbs-dev libxml2 linux-generic libnspr4-dev \
-    make \
-    libc6-dev libffi6 \
+    libibverbs-dev libc6-dev libxml2 libnspr4-dev \
+    libc6 libffi6 \
+    linux-generic \
     bzip2 liblz4-1 zlib1g liblzma5 \
-    autopoint bc \
-    curl wget git file cpio vim \
+    make autopoint bc \
+    curl wget git cpio vim file \
     sudo \
     ssl-cert \
     libssl-dev \
@@ -194,16 +196,15 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && apt-get install -y \
     lua-term \
     lsb-release \
     groff-base \
-    && \
 #-- setup sudo for eb_user
-    echo "${EBUSER} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+    && echo "${EBUSER} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers \
+#-- Update CA
+    && update-ca-certificates --fresh \
 #-- Fix issues with lua5.3 5.3.3-1 on Ubuntu 18.04
-    ln -s /usr/bin/lua5.3 /usr/bin/lua && \
+    && ln -s /usr/bin/lua5.3 /usr/bin/lua && \
     ln -s /usr/bin/luac5.3 /usr/bin/luac && \
     cd /usr/lib/x86_64-linux-gnu/lua/5.3 && \
-    ln -s ../../liblua5.3-posix.so.1.0.0 posix.so && \
-#-- Update CA
-    update-ca-certificates --fresh
+    ln -s ../../liblua5.3-posix.so.1.0.0 posix.so
 
 #  switch to EBUSER user for future actions
 USER ${EBUSER}

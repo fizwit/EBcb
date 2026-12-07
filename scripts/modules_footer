@@ -1,0 +1,3 @@
+add_property("cpu_type", "AMD")
+add_property("micro_arch", "Zen4")
+add_property("host_os", "Ubuntu_24.04")

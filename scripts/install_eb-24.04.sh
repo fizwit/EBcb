@@ -2,6 +2,24 @@
 
 # EBcb EasyBuild container build
 # this script runs as the easybuild user eb_user
+#  
+#  EasyBuild is installed in a two step process during the EBcb container build
+#  The first step is to install EasyBuild via pip. The **pip** installed
+#  EasyBuild is used to install EasyBuild as a module.
+#  This script performs the module install of EasyBuild in the container.
+#  The location of the EasyBuild config file is definded in the EasyBuild Lmod module
+#
+#  The file `scripts/app_module_footer` is concatenated to the EasyBuild Lmod module file.
+#  This one file defines the Easybuild configuration for the site. Specific changes
+#  for machine type are defined by LMOD via the easybuild config variable 
+#  `modules-footer`, which is added to Lmod modules built with EasyBuild.
+#
+#  Setting from scripts/app_module_footer
+#  setenv("EASYBUILD_CONFIGFILES", "/eb/easybuild.d/config.cfg")
+#
+#  Define `modules-footer=` in config.cfg
+#  modules-footer=/eb/easybuild.d/modules_footer
+
 
 # 2024.08.12 Total rewrite for Noble. Move initial pip install to Dockerfile
 #            This new script just performs steps as EB_USER

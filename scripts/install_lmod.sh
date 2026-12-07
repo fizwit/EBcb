@@ -29,7 +29,7 @@ umask 002
 
 # Get Lmod
 cd ${CB_PREFIX}/lmod
-if [[ ! -f "${LMOD_VER}.tar.gz" ]]; then
+if [[ ! -f "Lmod-${LMOD_VER}.tar.gz" ]]; then
     echo "== Downloading Lmod..."
     curl -L -o Lmod-${LMOD_VER}.tar.gz https://github.com/TACC/Lmod/archive/${LMOD_VER}.tar.gz
 else
@@ -46,19 +46,21 @@ cd Lmod-${LMOD_VER}
  --with-siteName="Hutch"\
  --with-colorize=yes\
  --with-tcl=no \
- --with-disableNameAutoSwap=yes\
+ --with-disableNameAutoSwap=no\
+ --with-availExtensions=no \
  --with-module-root-path=${CB_PREFIX}/modules/all\
  --with-ModulePathInit=/app/modules/all \
  --with-spiderCacheDir=${CB_PREFIX}/lmod/cache \
- --with-updateSystemFn=${CB_PREFIX}/lmod/cache/last_update
+ --with-updateSystemFn=${CB_PREFIX}/lmod/cache/system.txt
 
 # install
 make install
 
-# configure local SitePackage.lua  ${BUILD_DIR}
-echo Is BUILD_DIR set? ${BUILD_DIR}
-cp ${BUILD_DIR}/scripts/SitePackage.lua ${CB_PREFIX}/lmod/${LMOD_VER}/libexec/SitePackage.lua
-cp ${BUILD_DIR}/scripts/lmod_config.lua ${CB_PREFIX}/lmod/etc
+echo Configure local SitePackage.lua  
+cp /eb/scripts/SitePackage.lua ${CB_PREFIX}/lmod/${LMOD_VER}/libexec/SitePackage.lua
+cp /eb/scripts/lmod_config.lua ${CB_PREFIX}/lmod/etc
+cat /eb/scripts/lmodrc.lua >> ${CB_PREFIX}/lmod/lmod/init/lmodrc.lua
+
 chmod 644  ${CB_PREFIX}/lmod/etc/lmod_config.lua
 
 # Clean up
