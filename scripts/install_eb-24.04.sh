@@ -43,12 +43,7 @@
 echo "Installing EasyBuild into /eb... as a Module"
 
 export EB_VER=$1 
-export PY_VER=$2
-export CB_PREFIX=/eb
-
-echo "Set PATH and PYTHONPATH..."
-PATH=${CB_PREFIX}/bin:$PATH
-#PYTHONPATH=${CB_PREFIX}/lib/python${PYVER}/site-packages/
+echo CB_PREFIX
 
 echo "Loading Lmod..."
 source ${CB_PREFIX}/lmod/lmod/init/profile
@@ -56,7 +51,9 @@ module use ${CB_PREFIX}/modules/all
 
 echo "installing latest EB..."
 # eb --install-latest-eb-release --prefix ${CB_PREFIX}
-eb ${BUILD_DIR}/easyconfigs/EasyBuild-${EB_VER}.eb --prefix ${CB_PREFIX}
+eb ${BUILD_DIR}/easyconfigs/EasyBuild-${EB_VER}.eb \\
+  --prefix ${CB_PREFIX} \
+  --buildpath ${EB_TMPDIR}
 
 echo "Customizing EasyBuild ${EB_VER} modulefile..."
 if [[ -f "${CB_PREFIX}/modules/all/EasyBuild/${EB_VER}.lua" ]]

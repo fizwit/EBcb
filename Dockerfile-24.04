@@ -32,8 +32,6 @@ ARG CB_PREFIX=/eb
 ARG BUILD_DIR=/build
 ARG EB_TMPDIR=/tmp/eb
 ARG DEBIAN_FRONTEND=noninteractive
-ARG PYVER=3.11.5
-ARG PYVER_SHORT=3.11
 
 # OS Level
 # OS Packages, EasyBuild needs Python and Lmod, Lmod needs lua
@@ -106,7 +104,7 @@ RUN \
     python3 -m pip install --break-system-packages easybuild==${EB_VER} && \
 #-- Install EasyBuild via pip
     chown -R ${EBUSER_UID}:${EBUSER_GID} ${CB_PREFIX} && \
-    su -c "/bin/bash  ${CB_PREFIX}/scripts/install_eb-24.04.sh $EB_VER $PYVER_SHORT" ${EBUSER}
+    su -c "/bin/bash  ${CB_PREFIX}/scripts/install_eb-24.04.sh
 
 ### Finished with build container
 ### ============================================
