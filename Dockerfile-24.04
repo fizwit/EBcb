@@ -1,6 +1,4 @@
-FROM ubuntu:24.04 AS build
 
-# Jan 2025 - Add EB_CFG
 # Sep 2024  - Update for Ubuntu 24.04
 # Oct 2022 - Use Python3.8 for EasyBuild
 # Aug 2021 - Use Python3 for Easybuild. Remove Python2. Install EasyBuild to
@@ -15,23 +13,29 @@ FROM ubuntu:24.04 AS build
 # Final <easybuild> container COPIES /eb without bring any build-essentials
 # into the final container.
 
+FROM ubuntu:24.04 AS build
+
 ARG EBUSER_UID
 ARG EBUSER_GID
+ARG LMOD_VER
 ARG EB_VER
 ARG TZ
-ENV TZ=${TZ}
-ARG LMOD_VER
-ENV LMOD_VER=${LMOD_VER}
 ARG LANG=LANG
-ENV LANG=${LANG}
-ARG EB_CFG
 
-ARG EBUSER=eb_user
-ARG EBGROUP=eb_group
-ARG CB_PREFIX=/eb
-ARG BUILD_DIR=/build
-ARG EB_TMPDIR=/tmp/eb
-ARG DEBIAN_FRONTEND=noninteractive
+ENV EBUSER_UID=${EBUSER_UID}
+ENV EBUSER_GID=${EBUSER_GID}
+ENV EB_VER=${EB_VER}
+ENV TZ=${TZ}
+ENV LANG=${LANG}
+ENV LMOD_VER=${LMOD_VER}
+ENV EBUSER=eb_user
+ENV EBGROUP=eb_group
+ENV CB_PREFIX=/eb
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV BUILD_DIR=/build
+ENV EB_TMPDIR=/tmp/eb
+
 
 # OS Level
 # OS Packages, EasyBuild needs Python and Lmod, Lmod needs lua
@@ -88,23 +92,21 @@ RUN  chown -R ${EBUSER_UID}:${EBUSER_GID} ${BUILD_DIR}
 # into the easybuild stage.
 
 #-- Build the /eb volume in a single command -
-#   Install Python, LMOD, EB to Directory /eb
+#   Install LMOD and EB to the Directory /eb
 #   configure EB build target to build software in directory /eb
-#   EasyBuild is used to build toolchain in /eb directory
 #   save original EasyBuild.lua so it can be re-configured to build target /app
 RUN \
     mkdir -p ${CB_PREFIX}/scripts ${CB_PREFIX}/modules ${CB_PREFIX}/easybuild.d && \
-    cp ${BUILD_DIR}/scripts/* ${CB_PREFIX}/scripts && \
-    cp ${CB_PREFIX}/scripts/config.cfg ${CB_PREFIX}/easybuild.d/config.cfg && \
-    ${CB_PREFIX}/scripts/host_config.sh > ${CB_PREFIX}/easybuild.d/modules_footer && \
     chown -R $EBUSER_UID:$EBUSER_GID ${CB_PREFIX} && \
-#-- Install LMod local
-    /usr/bin/bash ${CB_PREFIX}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
-#-- Install EasyBuild from pip
-    python3 -m pip install --break-system-packages easybuild==${EB_VER} && \
-#-- Install EasyBuild via pip
-    chown -R ${EBUSER_UID}:${EBUSER_GID} ${CB_PREFIX} && \
-    su -c "/bin/bash  ${CB_PREFIX}/scripts/install_eb-24.04.sh
+    runuser -u ${EBUSER} -- bash -c ' \
+        export PATH="$HOME/.local/bin:$PATH" && \
+        cp ${BUILD_DIR}/scripts/* ${CB_PREFIX}/scripts && \
+        cp ${CB_PREFIX}/scripts/config.cfg ${CB_PREFIX}/easybuild.d/config.cfg && \
+        ${CB_PREFIX}/scripts/host_config.sh > ${CB_PREFIX}/easybuild.d/modules_footer && \
+        ${CB_PREFIX}/scripts/install_lmod.sh $LMOD_VER ${CB_PREFIX} && \
+        python3 -m pip install --user --break-system-packages easybuild==${EB_VER} && \
+        ${CB_PREFIX}/scripts/install_eb-24.04.sh \
+    '
 
 ### Finished with build container
 ### ============================================
@@ -112,19 +114,22 @@ RUN \
 ###
 FROM ubuntu:24.04 AS easybuild
 
-ARG EBUSER_UID=EBUSER_UID
-ARG EBUSER_GID=EBUSER_GID
-ARG TZ=TZ
-ENV TZ=${TZ}
+ARG EBUSER_UID
+ARG EBUSER_GID
+ARG LMOD_VER
+ARG EB_VER
+ARG TZ
 ARG LANG=LANG
-ENV LANG=${LANG}
 
-ENV USER=eb_user
+ENV EBUSER_UID=${EBUSER_UID}
+ENV EBUSER_GID=${EBUSER_GID}
+ENV EB_VER=${EB_VER}
+ENV TZ=${TZ}
+ENV LANG=${LANG}
+ENV LMOD_VER=${LMOD_VER}
 ENV EBUSER=eb_user
 ENV EBGROUP=eb_group
-ARG LMOD_VER
-ENV LMOD_VER=${LMOD_VER}
-ARG CB_PREFIX=/eb
+ENV CB_PREFIX=/eb
 
 WORKDIR /
 COPY --from=build /eb /eb

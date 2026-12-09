@@ -42,8 +42,8 @@
  
 echo "Installing EasyBuild into /eb... as a Module"
 
-export EB_VER=$1 
-echo CB_PREFIX
+echo EB_VER: ${EB_VER}
+echo CB_PREFIX: ${CB_PREFIX}
 
 echo "Loading Lmod..."
 source ${CB_PREFIX}/lmod/lmod/init/profile
@@ -51,7 +51,7 @@ module use ${CB_PREFIX}/modules/all
 
 echo "installing latest EB..."
 # eb --install-latest-eb-release --prefix ${CB_PREFIX}
-eb ${BUILD_DIR}/easyconfigs/EasyBuild-${EB_VER}.eb \\
+eb ${BUILD_DIR}/easyconfigs/EasyBuild-${EB_VER}.eb \
   --prefix ${CB_PREFIX} \
   --buildpath ${EB_TMPDIR}
 

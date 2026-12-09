@@ -77,5 +77,4 @@ docker build . --file $1 --no-cache --tag ${tag}\
   --build-arg LMOD_VER=${LMOD_VER} \
   --build-arg EB_VER=${EB_VER} \
   --build-arg TZ='America/Los_Angeles' \
-  --build-arg LANG='en_US.UTF-8' \
-  --build-arg LANGUAGE='en_US.UTF-8'
+  --build-arg LANG='en_US.UTF-8'
